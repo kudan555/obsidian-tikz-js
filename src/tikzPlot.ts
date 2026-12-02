@@ -107,21 +107,21 @@ export class TikzPlot {
     // Y-axis tick labels (min, 0 if inside, max)
     const fmt = (v: number) => (Math.abs(v) < 1e-6 ? "0" : Number(v.toFixed(1)).toString());
     tikzLines.push(`\\draw[thin, black!70] (-0.07,0) -- (0,0);`);
-    tikzLines.push(`\\node[left, black!70, font=\\footnotesize] at (-0.08,0) {${fmt(this.yMin)}};`);
+    tikzLines.push(`\\node[left, black!70, font=\\footnotesize] at (-0.12,0) {${fmt(this.yMin)}};`);
     tikzLines.push(`\\draw[thin, black!70] (-0.07,${h}) -- (0,${h});`);
-    tikzLines.push(`\\node[left, black!70, font=\\footnotesize] at (-0.08,${h}) {${fmt(this.yMax)}};`);
+    tikzLines.push(`\\node[left, black!70, font=\\footnotesize] at (-0.12,${h}) {${fmt(this.yMax)}};`);
     if (this.yMin < 0 && this.yMax > 0) {
       const zy = this.mapY(0).toFixed(3);
       tikzLines.push(`\\draw[thin, black!70] (-0.07,${zy}) -- (0,${zy});`);
-      tikzLines.push(`\\node[left, black!70, font=\\footnotesize] at (-0.08,${zy}) {0};`);
+      tikzLines.push(`\\node[left, black!70, font=\\footnotesize] at (-0.12,${zy}) {0};`);
     }
 
-    // Axis LaTeX labels
+    // Axis LaTeX labels (kept clearly separated from arrowheads)
     if (opts.xlabel) {
-      tikzLines.push(`\\node[right, black!85] at (${(w + 0.28).toFixed(3)},0) {${opts.xlabel}};`);
+      tikzLines.push(`\\node[right, black!85] at (${(w + 0.34).toFixed(3)},0) {${opts.xlabel}};`);
     }
     if (opts.ylabel) {
-      tikzLines.push(`\\node[above, black!85] at (0,${(h + 0.28).toFixed(3)}) {${opts.ylabel}};`);
+      tikzLines.push(`\\node[above, black!85] at (0,${(h + 0.34).toFixed(3)}) {${opts.ylabel}};`);
     }
 
     renderTikzIntoGroup(tikzLines.join("\n"), frameLayer, this.defsManager);

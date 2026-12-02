@@ -588,10 +588,10 @@ function createNodeElement(
   const color = style.text || "#1f2430";
   const sc = style.scale * style.fontScale;
 
-  // Anchor offset in pt (in Y-up coords)
+  // Anchor offset in pt (in Y-up coords) so labels never touch lines/arrowheads
   let dx = 0;
   let dy = 0;
-  const pad = 4.5;
+  const pad = 6.5;
   const ap = style.anchorPos || "center";
   if (ap.includes("above")) dy += pad;
   if (ap.includes("below")) dy -= pad;
@@ -640,7 +640,8 @@ function createNodeElement(
       const wrap = document.createElementNS("http://www.w3.org/1999/xhtml", "div") as HTMLDivElement;
       const txPct = ap.includes("right") ? "0%" : ap.includes("left") ? "-100%" : "-50%";
       const tyPct = ap.includes("above") ? "-100%" : ap.includes("below") ? "0%" : "-50%";
-      wrap.style.display = "inline-block";
+      wrap.style.display = "inline-flex";
+      wrap.style.alignItems = "center";
       wrap.style.width = "max-content";
       wrap.style.whiteSpace = "nowrap";
       wrap.style.fontSize = "8.2px";
@@ -648,6 +649,8 @@ function createNodeElement(
       wrap.style.color = color;
       wrap.style.pointerEvents = "none";
       wrap.style.transform = `translate(${txPct}, ${tyPct})`;
+      htmlEl.style.margin = "0";
+      htmlEl.style.padding = "0";
       wrap.appendChild(htmlEl);
       fo.appendChild(wrap);
       g.appendChild(fo);
