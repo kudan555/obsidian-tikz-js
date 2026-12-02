@@ -1,5 +1,6 @@
 import { renderAnimationToGif } from "./gifExport";
 import { CM, Point2D, renderTikzIntoGroup, SVG_NS, SvgDefsManager } from "./tikzParser";
+import { PlotOptions, TikzPlot } from "./tikzPlot";
 
 export class TikzObject {
   readonly el: SVGGElement;
@@ -438,6 +439,10 @@ export class TikzJsRunner {
       return new TikzObject(out, defsManager);
     };
 
+    const plot = (opts: PlotOptions = {}): TikzPlot => {
+      return new TikzPlot(opts, defsManager);
+    };
+
     const scene = {
       viewBox: (minX: number, minY: number, maxX: number, maxY: number) => {
         this.applyViewBox(minX, minY, maxX, maxY);
@@ -447,9 +452,9 @@ export class TikzJsRunner {
         gridEnabled = enabled;
         this.renderGrid(enabled);
       },
-      add: (...objs: TikzObject[]) => {
+      add: (...objs: Array<TikzObject | TikzPlot>) => {
         for (const o of objs) {
-          if (o instanceof TikzObject) {
+          if (o && o.el instanceof SVGElement) {
             this.contentLayer.appendChild(o.el);
           }
         }
@@ -531,6 +536,7 @@ export class TikzJsRunner {
     try {
       const fn = new Function(
         "tikz",
+        "plot",
         "scene",
         "onFrame",
         "ui",
@@ -538,7 +544,7 @@ export class TikzJsRunner {
         "CM",
         code
       );
-      fn(tikz, scene, onFrame, ui, circleIntersect, CM);
+      fn(tikz, plot, scene, onFrame, ui, circleIntersect, CM);
     } catch (err) {
       this.showError(err);
       return;
