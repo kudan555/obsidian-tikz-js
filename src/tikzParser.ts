@@ -172,7 +172,7 @@ function parseStyle(optStr: string | undefined, cmd: string): ParsedStyle {
     draw: cmd === "draw" || cmd === "filldraw" ? "#1f2430" : null,
     fill: cmd === "fill" || cmd === "filldraw" ? "#1f2430" : null,
     text: "#1f2430",
-    lineWidth: 0.9,
+    lineWidth: 0.45, // Authentic TikZ default (thin = 0.4pt)
     arrowStart: false,
     arrowEnd: false,
     scale: 1,
@@ -202,21 +202,21 @@ function parseStyle(optStr: string | undefined, cmd: string): ParsedStyle {
       continue;
     }
 
-    // Line width presets
-    if (item === "ultra thin") { style.lineWidth = 0.25; continue; }
-    if (item === "very thin") { style.lineWidth = 0.4; continue; }
-    if (item === "thin") { style.lineWidth = 0.6; continue; }
-    if (item === "semithick") { style.lineWidth = 0.9; continue; }
-    if (item === "thick") { style.lineWidth = 1.35; continue; }
-    if (item === "very thick") { style.lineWidth = 1.9; continue; }
-    if (item === "ultra thick") { style.lineWidth = 2.6; continue; }
+    // Line width presets (authentic TikZ/PGF widths)
+    if (item === "ultra thin") { style.lineWidth = 0.15; continue; }
+    if (item === "very thin") { style.lineWidth = 0.25; continue; }
+    if (item === "thin") { style.lineWidth = 0.42; continue; }
+    if (item === "semithick") { style.lineWidth = 0.6; continue; }
+    if (item === "thick") { style.lineWidth = 0.85; continue; }
+    if (item === "very thick") { style.lineWidth = 1.2; continue; }
+    if (item === "ultra thick") { style.lineWidth = 1.65; continue; }
 
-    // Dash presets
-    if (item === "dashed") { style.dashArray = "3.5,2.5"; continue; }
-    if (item === "densely dashed") { style.dashArray = "2.5,1.5"; continue; }
-    if (item === "loosely dashed") { style.dashArray = "3.5,5.0"; continue; }
-    if (item === "dotted") { style.dashArray = "1.0,2.2"; style.lineCap = "round"; continue; }
-    if (item === "densely dotted") { style.dashArray = "1.0,1.4"; style.lineCap = "round"; continue; }
+    // Dash presets (authentic TikZ crisp spacing)
+    if (item === "dashed") { style.dashArray = "3.0,2.2"; continue; }
+    if (item === "densely dashed") { style.dashArray = "2.2,1.2"; continue; }
+    if (item === "loosely dashed") { style.dashArray = "3.0,4.5"; continue; }
+    if (item === "dotted") { style.dashArray = "0.7,1.8"; style.lineCap = "round"; continue; }
+    if (item === "densely dotted") { style.dashArray = "0.7,1.1"; style.lineCap = "round"; continue; }
 
     // Decoration flags (standard TikZ: decorate, decoration={coil, ...})
     if (item === "decorate") {
@@ -357,14 +357,15 @@ export class SvgDefsManager {
     const marker = document.createElementNS(SVG_NS, "marker");
     marker.setAttribute("id", id);
     marker.setAttribute("viewBox", "0 0 10 10");
-    marker.setAttribute("refX", "8.2");
+    marker.setAttribute("refX", "8.6");
     marker.setAttribute("refY", "5");
-    marker.setAttribute("markerWidth", "6.2");
-    marker.setAttribute("markerHeight", "6.2");
+    marker.setAttribute("markerWidth", "5.2");
+    marker.setAttribute("markerHeight", "5.2");
     marker.setAttribute("orient", "auto-start-reverse");
 
+    // Crisp TikZ Stealth arrowhead
     const path = document.createElementNS(SVG_NS, "path");
-    path.setAttribute("d", "M 0 1.4 L 9.2 5 L 0 8.6 L 2.2 5 Z");
+    path.setAttribute("d", "M 0 2.0 L 9.4 5 L 0 8.0 L 2.4 5 Z");
     path.setAttribute("fill", color);
     marker.appendChild(path);
     this.defs.appendChild(marker);
@@ -381,30 +382,29 @@ export class SvgDefsManager {
     const pat = document.createElementNS(SVG_NS, "pattern");
     pat.setAttribute("id", id);
     pat.setAttribute("patternUnits", "userSpaceOnUse");
-    pat.setAttribute("width", "4.2");
-    pat.setAttribute("height", "4.2");
+    pat.setAttribute("width", "3.2");
+    pat.setAttribute("height", "3.2");
 
     const addLine = (d: string) => {
       const p = document.createElementNS(SVG_NS, "path");
       p.setAttribute("d", d);
       p.setAttribute("stroke", color);
-      p.setAttribute("stroke-width", "0.55");
+      p.setAttribute("stroke-width", "0.35");
       p.setAttribute("fill", "none");
       pat.appendChild(p);
     };
 
     if (patternName.includes("north west")) {
-      addLine("M 0 4.2 L 4.2 0");
+      addLine("M 0 3.2 L 3.2 0");
     } else if (patternName.includes("horizontal")) {
-      addLine("M 0 2.1 L 4.2 2.1");
+      addLine("M 0 1.6 L 3.2 1.6");
     } else if (patternName.includes("vertical")) {
-      addLine("M 2.1 0 L 2.1 4.2");
+      addLine("M 1.6 0 L 1.6 3.2");
     } else if (patternName.includes("crosshatch")) {
-      addLine("M 0 0 L 4.2 4.2");
-      addLine("M 0 4.2 L 4.2 0");
+      addLine("M 0 0 L 3.2 3.2");
+      addLine("M 0 3.2 L 3.2 0");
     } else {
-      // north east lines (in Y-up world, (0,0)->(4.2,4.2) goes up-right!)
-      addLine("M 0 0 L 4.2 4.2");
+      addLine("M 0 0 L 3.2 3.2");
     }
 
     this.defs.appendChild(pat);

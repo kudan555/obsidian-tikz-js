@@ -1,4 +1,17 @@
 import { renderAnimationToGif } from "./gifExport";
+import {
+  Create,
+  evalEase,
+  FadeIn,
+  FadeOut,
+  Indicate,
+  ManimAnim,
+  ManimTimeline,
+  MoveTo,
+  Rotate,
+  Scale,
+  Shift,
+} from "./manim";
 import { CM, Point2D, renderTikzIntoGroup, SVG_NS, SvgDefsManager } from "./tikzParser";
 import { PlotOptions, TikzPlot } from "./tikzPlot";
 
@@ -42,6 +55,16 @@ export class TikzObject {
     } else {
       this.el.removeAttribute("transform");
     }
+  }
+
+  getState(): { x: number; y: number; rotRad: number; sx: number; sy: number } {
+    return {
+      x: this._x,
+      y: this._y,
+      rotRad: this._rotRad,
+      sx: this._sx,
+      sy: this._sy,
+    };
   }
 
   at(x: number | Point2D, y?: number): this {
@@ -152,6 +175,7 @@ export interface MountOptions {
 
 export class TikzJsRunner {
   private container: HTMLElement;
+  private stageEl: HTMLElement;
   private svg: SVGSVGElement;
   private defs: SVGDefsElement;
   private gridLayer: SVGGElement;
@@ -186,11 +210,11 @@ export class TikzJsRunner {
     });
     this.toolbarEl = header.createDiv({ cls: "tikz-js-toolbar" });
 
-    const stage = this.container.createDiv({ cls: "tikz-js-stage" });
+    this.stageEl = this.container.createDiv({ cls: "tikz-js-stage" });
     this.svg = document.createElementNS(SVG_NS, "svg");
     this.svg.setAttribute("class", "tikz-js-svg");
     this.svg.setAttribute("xmlns", SVG_NS);
-    stage.appendChild(this.svg);
+    this.stageEl.appendChild(this.svg);
 
     this.defs = document.createElementNS(SVG_NS, "defs");
     this.svg.appendChild(this.defs);
@@ -200,8 +224,8 @@ export class TikzJsRunner {
     this.svg.appendChild(world);
 
     this.gridLayer = document.createElementNS(SVG_NS, "g");
-    this.gridLayer.setAttribute("stroke", "#eaedf3");
-    this.gridLayer.setAttribute("stroke-width", "0.55");
+    this.gridLayer.setAttribute("stroke", "#e8ecf2");
+    this.gridLayer.setAttribute("stroke-width", "0.32");
     world.appendChild(this.gridLayer);
 
     this.contentLayer = document.createElementNS(SVG_NS, "g");
@@ -418,10 +442,14 @@ export class TikzJsRunner {
     this.playing = true;
 
     let gridEnabled = true;
+    this.stageEl.style.background = "#ffffff";
+    this.gridLayer.setAttribute("stroke", "#e8ecf2");
     this.applyViewBox(-2.5, -1.5, 6.5, 4.5);
     this.renderGrid(true);
 
     const defsManager = new SvgDefsManager(this.defs);
+    const timeline = new ManimTimeline();
+    const addedTikzObjs: TikzObject[] = [];
 
     // Tagged template literal `tikz` using raw strings so \draw, \node, \theta need only a single backslash!
     const tikz = (
@@ -448,6 +476,15 @@ export class TikzJsRunner {
         this.applyViewBox(minX, minY, maxX, maxY);
         this.renderGrid(gridEnabled);
       },
+      theme: (mode: "light" | "dark" = "light") => {
+        if (mode === "dark") {
+          this.stageEl.style.background = "#141414";
+          this.gridLayer.setAttribute("stroke", "#2a2d36");
+        } else {
+          this.stageEl.style.background = "#ffffff";
+          this.gridLayer.setAttribute("stroke", "#e8ecf2");
+        }
+      },
       grid: (enabled = true) => {
         gridEnabled = enabled;
         this.renderGrid(enabled);
@@ -456,6 +493,9 @@ export class TikzJsRunner {
         for (const o of objs) {
           if (o && o.el instanceof SVGElement) {
             this.contentLayer.appendChild(o.el);
+            if (o instanceof TikzObject) {
+              addedTikzObjs.push(o);
+            }
           }
         }
       },
@@ -533,6 +573,13 @@ export class TikzJsRunner {
       this.frameCb = cb;
     };
 
+    const play = (...anims: ManimAnim[]) => {
+      timeline.play(...anims);
+    };
+    const wait = (sec = 0.5) => {
+      timeline.wait(sec);
+    };
+
     try {
       const fn = new Function(
         "tikz",
@@ -542,15 +589,64 @@ export class TikzJsRunner {
         "ui",
         "circleIntersect",
         "CM",
+        "play",
+        "wait",
+        "Create",
+        "FadeIn",
+        "FadeOut",
+        "MoveTo",
+        "Shift",
+        "Rotate",
+        "Scale",
+        "Indicate",
+        "ease",
         code
       );
-      fn(tikz, plot, scene, onFrame, ui, circleIntersect, CM);
+      fn(
+        tikz,
+        plot,
+        scene,
+        onFrame,
+        ui,
+        circleIntersect,
+        CM,
+        play,
+        wait,
+        Create,
+        FadeIn,
+        FadeOut,
+        MoveTo,
+        Shift,
+        Rotate,
+        Scale,
+        Indicate,
+        evalEase
+      );
     } catch (err) {
       this.showError(err);
       return;
     }
 
-    const activeFrameCb = this.frameCb as ((t: number, dt: number) => void) | null;
+    const userFrameCb = this.frameCb as ((t: number, dt: number) => void) | null;
+    if (timeline.hasSteps()) {
+      timeline.track(addedTikzObjs);
+    }
+    const activeFrameCb: ((t: number, dt: number) => void) | null =
+      userFrameCb || timeline.hasSteps()
+        ? (t: number, dt: number) => {
+            if (timeline.hasSteps()) {
+              if (t === 0 && dt === 0) {
+                timeline.reset();
+                timeline.step(0);
+              } else {
+                timeline.step(dt);
+              }
+            }
+            if (userFrameCb) {
+              userFrameCb(t, dt);
+            }
+          }
+        : null;
     if (activeFrameCb) {
       const playBtn = this.toolbarEl.createEl("button", {
         cls: "tikz-js-btn",

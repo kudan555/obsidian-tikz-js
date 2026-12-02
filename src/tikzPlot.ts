@@ -174,21 +174,21 @@ export class TikzPlot {
     const pathEl = document.createElementNS(SVG_NS, "path");
     pathEl.setAttribute("fill", "none");
     pathEl.setAttribute("stroke", color);
-    pathEl.setAttribute("stroke-width", String(opts.lineWidth ?? 1.35));
+    pathEl.setAttribute("stroke-width", String(opts.lineWidth ?? 0.9));
     pathEl.setAttribute("stroke-linejoin", "round");
     pathEl.setAttribute("stroke-linecap", "round");
     if (opts.dashed) {
-      pathEl.setAttribute("stroke-dasharray", "3.2,2.2");
+      pathEl.setAttribute("stroke-dasharray", "2.6,1.8");
     }
     this.seriesLayer.appendChild(pathEl);
 
     let dotEl: SVGCircleElement | null = null;
     if (opts.dot !== false) {
       dotEl = document.createElementNS(SVG_NS, "circle");
-      dotEl.setAttribute("r", "2.4");
+      dotEl.setAttribute("r", "1.8");
       dotEl.setAttribute("fill", color);
       dotEl.setAttribute("stroke", "#ffffff");
-      dotEl.setAttribute("stroke-width", "0.8");
+      dotEl.setAttribute("stroke-width", "0.6");
       this.seriesLayer.appendChild(dotEl);
     }
 
