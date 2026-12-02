@@ -459,8 +459,8 @@ function getMathSvg(tex: string): { svg: SVGSVGElement; widthPx: number; heightP
     }
     if (!mjxSvg) return null;
 
-    // Parse MathJax ex dimensions into TeX-pt scale (~5.4 pt per ex)
-    const exToPt = 5.4;
+    // Parse MathJax ex dimensions into crisp TikZ-like pt scale
+    const exToPt = 4.2;
     const wAttr = mjxSvg.getAttribute("width") || "2ex";
     const hAttr = mjxSvg.getAttribute("height") || "2ex";
     const wEx = parseFloat(wAttr) || 2;
@@ -591,7 +591,7 @@ function createNodeElement(
   // Anchor offset in pt (in Y-up coords)
   let dx = 0;
   let dy = 0;
-  const pad = 6;
+  const pad = 4.5;
   const ap = style.anchorPos || "center";
   if (ap.includes("above")) dy += pad;
   if (ap.includes("below")) dy -= pad;
@@ -641,7 +641,7 @@ function createNodeElement(
       const tyPct = ap.includes("above") ? "-100%" : ap.includes("below") ? "0%" : "-50%";
       wrap.style.display = "inline-block";
       wrap.style.whiteSpace = "nowrap";
-      wrap.style.fontSize = "10.5px";
+      wrap.style.fontSize = "8.2px";
       wrap.style.lineHeight = "1";
       wrap.style.color = color;
       wrap.style.pointerEvents = "none";
@@ -657,7 +657,7 @@ function createNodeElement(
   const text = document.createElementNS(SVG_NS, "text");
   text.textContent = trimmed.replace(/^\$|\$$/g, "");
   text.setAttribute("fill", color);
-  text.setAttribute("font-size", "10.5");
+  text.setAttribute("font-size", "8.2");
   text.setAttribute("font-family", "KaTeX_Main, 'Times New Roman', serif");
   text.setAttribute(
     "text-anchor",
