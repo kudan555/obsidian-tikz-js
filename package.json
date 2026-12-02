@@ -1,0 +1,21 @@
+{
+  "name": "obsidian-tikz-js",
+  "version": "0.1.0",
+  "description": "Real-time TikZ-like JS animation plugin for Obsidian",
+  "main": "main.js",
+  "scripts": {
+    "dev": "node esbuild.config.mjs",
+    "build": "node esbuild.config.mjs production"
+  },
+  "devDependencies": {
+    "@codemirror/state": "^6.4.1",
+    "@codemirror/view": "^6.26.0",
+    "@types/node": "^20.11.0",
+    "esbuild": "^0.24.0",
+    "obsidian": "latest",
+    "typescript": "^5.6.0"
+  },
+  "dependencies": {
+    "gifenc": "^1.0.3"
+  }
+}

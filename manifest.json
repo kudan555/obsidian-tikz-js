@@ -1,0 +1,9 @@
+{
+  "id": "tikz-js",
+  "name": "TikZ-JS Live",
+  "version": "0.1.0",
+  "minAppVersion": "1.5.0",
+  "description": "Write TikZ-like syntax directly inside JavaScript objects to build real-time interactive physics diagrams and embed them anywhere with ![[...]].",
+  "author": "Personal",
+  "isDesktopOnly": false
+}
