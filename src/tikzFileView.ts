@@ -1,10 +1,11 @@
 import { loadMathJax, Notice, TextFileView, WorkspaceLeaf } from "obsidian";
 import { TikzJsRunner } from "./runtime";
+import { TikzCodeEditor } from "./tikzEditor";
 
 export const VIEW_TYPE_TIKZ_JS_FILE = "tikz-js-file-view";
 
 export class TikzJsFileView extends TextFileView {
-  private textareaEl: HTMLTextAreaElement | null = null;
+  private editor: TikzCodeEditor | null = null;
   private previewHostEl: HTMLElement | null = null;
   private runner: TikzJsRunner | null = null;
   private debounceTimer: number | null = null;
@@ -33,42 +34,17 @@ export class TikzJsFileView extends TextFileView {
 
     const split = root.createDiv({ cls: "tikz-js-split" });
 
-    // Left: Code editor pane (never collapses on blur!)
+    // Left: CodeMirror 6 TikZ-JS syntax-highlighted editor
     const editorPane = split.createDiv({ cls: "tikz-js-editor-pane" });
     const editorBar = editorPane.createDiv({ cls: "tikz-js-editor-bar" });
-    editorBar.createSpan({ text: "TikZ-JS Code (.tikzjs)" });
+    editorBar.createSpan({ text: "TikZ-JS Editor (.tikzjs)" });
+    editorBar.createSpan({ cls: "tikz-js-editor-hint", text: "Ctrl+Space: 補完" });
 
-    this.textareaEl = editorPane.createEl("textarea", {
-      cls: "tikz-js-textarea",
-      attr: {
-        spellcheck: "false",
-        autocapitalize: "off",
-        autocomplete: "off",
-        autocorrect: "off",
-        placeholder: "// Write JS with tikz`\\draw ...;` objects here...",
-      },
-    });
-
-    this.textareaEl.addEventListener("input", () => {
-      if (!this.textareaEl) return;
-      this.data = this.textareaEl.value;
+    const editorHost = editorPane.createDiv({ cls: "tikz-js-cm-host" });
+    this.editor = new TikzCodeEditor(editorHost, this.data || "", (nextDoc) => {
+      this.data = nextDoc;
       this.requestSave();
-      this.scheduleRun(this.data, false);
-    });
-
-    // Tab key inserts 2 spaces for comfortable code editing
-    this.textareaEl.addEventListener("keydown", (e) => {
-      if (e.key === "Tab" && this.textareaEl) {
-        e.preventDefault();
-        const el = this.textareaEl;
-        const start = el.selectionStart;
-        const end = el.selectionEnd;
-        el.value = el.value.slice(0, start) + "  " + el.value.slice(end);
-        el.selectionStart = el.selectionEnd = start + 2;
-        this.data = el.value;
-        this.requestSave();
-        this.scheduleRun(this.data, false);
-      }
+      this.scheduleRun(nextDoc, false);
     });
 
     // Right: Live Preview pane
@@ -84,7 +60,6 @@ export class TikzJsFileView extends TextFileView {
     });
 
     if (this.data) {
-      this.textareaEl.value = this.data;
       this.scheduleRun(this.data, true);
     }
   }
@@ -143,26 +118,30 @@ export class TikzJsFileView extends TextFileView {
   }
 
   getViewData(): string {
-    return this.textareaEl ? this.textareaEl.value : this.data;
+    return this.editor ? this.editor.getValue() : this.data;
   }
 
   setViewData(data: string, clear: boolean): void {
     this.data = data;
-    if (this.textareaEl && this.textareaEl.value !== data) {
-      this.textareaEl.value = data;
+    if (this.editor) {
+      this.editor.setValue(data);
     }
     this.scheduleRun(data, clear);
   }
 
   clear(): void {
     this.data = "";
-    if (this.textareaEl) this.textareaEl.value = "";
+    if (this.editor) this.editor.setValue("");
   }
 
   async onClose(): Promise<void> {
     if (this.debounceTimer !== null) {
       window.clearTimeout(this.debounceTimer);
       this.debounceTimer = null;
+    }
+    if (this.editor) {
+      this.editor.destroy();
+      this.editor = null;
     }
     if (this.runner) {
       this.runner.destroy();

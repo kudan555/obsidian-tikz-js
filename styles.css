@@ -188,6 +188,9 @@
 }
 
 .tikz-js-editor-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
   padding: 6px 12px;
   font-size: 12px;
   font-weight: 600;
@@ -196,21 +199,76 @@
   background: var(--background-secondary);
 }
 
-.tikz-js-textarea {
+.tikz-js-editor-hint {
+  font-weight: 400;
+  font-size: 11px;
+  opacity: 0.8;
+}
+
+.tikz-js-cm-host {
   flex: 1;
-  width: 100%;
   min-height: 0;
-  padding: 12px;
-  border: none;
-  outline: none;
-  resize: none;
-  background: var(--background-primary);
-  color: var(--text-normal);
+  overflow: hidden;
+  display: flex;
+}
+
+.tikz-js-cm-host .cm-editor {
+  flex: 1;
+  height: 100%;
   font-family: var(--font-monospace);
   font-size: 13px;
   line-height: 1.55;
-  tab-size: 2;
+  background: var(--background-primary);
+  color: var(--text-normal);
 }
+
+.tikz-js-cm-host .cm-scroller {
+  overflow: auto;
+  font-family: var(--font-monospace);
+}
+
+.tikz-js-cm-host .cm-gutters {
+  background: var(--background-secondary);
+  color: var(--text-faint);
+  border-right: 1px solid var(--background-modifier-border);
+}
+
+.tikz-js-cm-host .cm-activeLine {
+  background: rgba(128, 128, 160, 0.08);
+}
+
+.tikz-js-cm-host .cm-activeLineGutter {
+  background: rgba(128, 128, 160, 0.14);
+  color: var(--text-normal);
+}
+
+/* TikZ-JS Syntax Highlighting (Dark theme default) */
+.theme-dark .tjs-keyword { color: #c678dd; }
+.theme-dark .tjs-builtin { color: #56b6c2; font-weight: 600; }
+.theme-dark .tjs-prop { color: #61afef; }
+.theme-dark .tjs-number { color: #d19a66; }
+.theme-dark .tjs-string { color: #98c379; }
+.theme-dark .tjs-comment { color: #7f848e; font-style: italic; }
+.theme-dark .tjs-tikz-delim { color: #56b6c2; font-weight: 700; }
+.theme-dark .tjs-tikz-cmd { color: #e06c75; font-weight: 600; }
+.theme-dark .tjs-tikz-opt { color: #e5c07b; }
+.theme-dark .tjs-tikz-kw { color: #c678dd; }
+.theme-dark .tjs-math { color: #98c379; }
+.theme-dark .tjs-interp { color: #56b6c2; }
+
+/* TikZ-JS Syntax Highlighting (Light theme) */
+.theme-light .tjs-keyword { color: #7c3aed; }
+.theme-light .tjs-builtin { color: #0284c7; font-weight: 600; }
+.theme-light .tjs-prop { color: #2563eb; }
+.theme-light .tjs-number { color: #c2410c; }
+.theme-light .tjs-string { color: #15803d; }
+.theme-light .tjs-comment { color: #64748b; font-style: italic; }
+.theme-light .tjs-tikz-delim { color: #0284c7; font-weight: 700; }
+.theme-light .tjs-tikz-cmd { color: #be123c; font-weight: 600; }
+.theme-light .tjs-tikz-opt { color: #a16207; }
+.theme-light .tjs-tikz-kw { color: #7c3aed; }
+.theme-light .tjs-math { color: #15803d; }
+.theme-light .tjs-interp { color: #0284c7; }
 
 .tikz-js-preview-pane {
   padding: 12px;
