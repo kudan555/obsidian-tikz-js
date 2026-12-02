@@ -1,6 +1,6 @@
-import { loadMathJax, MarkdownRenderChild, Notice, Plugin, TFile } from "obsidian";
+import { loadMathJax, MarkdownRenderChild, Notice, Plugin } from "obsidian";
 import { TikzJsRunner } from "./runtime";
-import { createTikzEmbedExtension, TikzEmbedRenderChild } from "./tikzEmbed";
+import { EmbedRegistry, TikzEmbedComponent } from "./tikzEmbed";
 import { TikzJsFileView, VIEW_TYPE_TIKZ_JS_FILE } from "./tikzFileView";
 
 const DEFAULT_TIKZJS_TEMPLATE = `scene.viewBox(-2.2, -1.5, 5.8, 3.8);
@@ -132,25 +132,18 @@ export default class TikzJsPlugin extends Plugin {
       },
     });
 
-    // 2. Render ![[*.tikzjs]] embeds in Reading View
-    this.registerMarkdownPostProcessor((el, ctx) => {
-      const embeds = el.querySelectorAll<HTMLElement>(".internal-embed");
-      embeds.forEach((embed) => {
-        const src = embed.getAttribute("src") ?? "";
-        const cleanSrc = src.split("#")[0].trim();
-        if (!cleanSrc.toLowerCase().endsWith(".tikzjs")) return;
-
-        const targetFile = this.app.metadataCache.getFirstLinkpathDest(cleanSrc, ctx.sourcePath);
-        if (targetFile instanceof TFile) {
-          ctx.addChild(new TikzEmbedRenderChild(embed, this.app, targetFile));
-        }
+    // 2. Register native Obsidian embed for ![[*.tikzjs]] (Live Preview, Reading View, Hover, Canvas)
+    const embedRegistry = (this.app as unknown as { embedRegistry?: EmbedRegistry }).embedRegistry;
+    if (embedRegistry) {
+      embedRegistry.registerExtension("tikzjs", (ctx, file) => {
+        return new TikzEmbedComponent(ctx, file);
       });
-    });
+      this.register(() => {
+        embedRegistry.unregisterExtension("tikzjs");
+      });
+    }
 
-    // 3. Render ![[*.tikzjs]] embeds in Live Preview
-    this.registerEditorExtension(createTikzEmbedExtension(this.app));
-
-    // 4. Keep ```tikz-js fenced code blocks working as well
+    // 3. Keep ```tikz-js fenced code blocks working as well
     this.registerMarkdownCodeBlockProcessor("tikz-js", (source, el, ctx) => {
       ctx.addChild(new TikzJsCodeBlockChild(el, source));
     });
