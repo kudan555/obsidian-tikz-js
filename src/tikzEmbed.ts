@@ -8,12 +8,18 @@ export interface EmbedContext {
   linktext: string;
 }
 
+export type EmbedCreator = (
+  ctx: EmbedContext,
+  file: TFile,
+  subpath: string
+) => TikzEmbedComponent;
+
 export interface EmbedRegistry {
-  registerExtension(
-    ext: string,
-    creator: (ctx: EmbedContext, file: TFile, subpath: string) => TikzEmbedComponent
-  ): void;
-  unregisterExtension(ext: string): void;
+  registerExtensions?(exts: string[], creator: EmbedCreator): void;
+  unregisterExtensions?(exts: string[]): void;
+  registerExtension?(ext: string, creator: EmbedCreator): void;
+  unregisterExtension?(ext: string): void;
+  embedByExtension?: Record<string, EmbedCreator>;
 }
 
 /**
@@ -25,6 +31,7 @@ export class TikzEmbedComponent extends Component {
   private containerEl: HTMLElement;
   private file: TFile;
   private runner: TikzJsRunner | null = null;
+  private initialized = false;
 
   constructor(ctx: EmbedContext, file: TFile) {
     super();
@@ -33,7 +40,16 @@ export class TikzEmbedComponent extends Component {
     this.file = file;
   }
 
+  onload(): void {
+    if (!this.initialized) {
+      void this.loadFile();
+    }
+  }
+
   async loadFile(): Promise<void> {
+    if (this.initialized) return;
+    this.initialized = true;
+
     this.containerEl.empty();
     this.containerEl.addClass("tikz-js-embed-wrapper");
 
@@ -46,6 +62,7 @@ export class TikzEmbedComponent extends Component {
       await loadMathJax();
       if (!this.runner) return;
       const code = await this.app.vault.read(this.file);
+      if (!this.runner) return;
       this.runner.run(code);
     };
 
@@ -62,9 +79,46 @@ export class TikzEmbedComponent extends Component {
   }
 
   onunload(): void {
+    this.initialized = false;
     if (this.runner) {
       this.runner.destroy();
       this.runner = null;
     }
   }
+}
+
+export function registerTikzEmbed(app: App): () => void {
+  const registry = (app as unknown as { embedRegistry?: EmbedRegistry }).embedRegistry;
+  if (!registry) return () => {};
+
+  const creator: EmbedCreator = (ctx, file) => new TikzEmbedComponent(ctx, file);
+
+  if (typeof registry.registerExtensions === "function") {
+    registry.registerExtensions(["tikzjs"], creator);
+    return () => {
+      if (typeof registry.unregisterExtensions === "function") {
+        registry.unregisterExtensions(["tikzjs"]);
+      } else if (registry.embedByExtension) {
+        delete registry.embedByExtension["tikzjs"];
+      }
+    };
+  }
+
+  if (typeof registry.registerExtension === "function") {
+    registry.registerExtension("tikzjs", creator);
+    return () => {
+      registry.unregisterExtension?.("tikzjs");
+    };
+  }
+
+  if (registry.embedByExtension) {
+    registry.embedByExtension["tikzjs"] = creator;
+    return () => {
+      if (registry.embedByExtension) {
+        delete registry.embedByExtension["tikzjs"];
+      }
+    };
+  }
+
+  return () => {};
 }

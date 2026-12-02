@@ -632,14 +632,16 @@ function createNodeElement(
       const fo = document.createElementNS(SVG_NS, "foreignObject");
       fo.setAttribute("x", "0");
       fo.setAttribute("y", "0");
-      fo.setAttribute("width", "1");
-      fo.setAttribute("height", "1");
+      // Wide virtual box prevents MathJax from line-breaking at '=' or '+'
+      fo.setAttribute("width", "400");
+      fo.setAttribute("height", "80");
       fo.setAttribute("overflow", "visible");
 
       const wrap = document.createElementNS("http://www.w3.org/1999/xhtml", "div") as HTMLDivElement;
       const txPct = ap.includes("right") ? "0%" : ap.includes("left") ? "-100%" : "-50%";
       const tyPct = ap.includes("above") ? "-100%" : ap.includes("below") ? "0%" : "-50%";
       wrap.style.display = "inline-block";
+      wrap.style.width = "max-content";
       wrap.style.whiteSpace = "nowrap";
       wrap.style.fontSize = "8.2px";
       wrap.style.lineHeight = "1";
