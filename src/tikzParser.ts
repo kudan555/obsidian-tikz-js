@@ -131,7 +131,7 @@ interface ParsedStyle {
   scale: number;
   fontScale: number;
   decorate: boolean;
-  decorationType?: "coil" | "zigzag";
+  decorationType?: "coil" | "zigzag" | "helix";
   decAmp: number;
   decAspect: number;
   decSegLen?: number;
@@ -294,6 +294,7 @@ function parseStyle(optStr: string | undefined, cmd: string): ParsedStyle {
           if (!sub) continue;
           if (sub === "coil") { style.decorationType = "coil"; continue; }
           if (sub === "zigzag") { style.decorationType = "zigzag"; continue; }
+          if (sub === "helix") { style.decorationType = "helix"; continue; }
           const sEq = sub.indexOf("=");
           if (sEq !== -1) {
             const sk = sub.slice(0, sEq).trim();
@@ -510,16 +511,8 @@ function buildDecoratedPath(p1: Point2D, p2: Point2D, style: ParsedStyle): strin
   // Lead-in straight segment
   emit(p1.x + ux * preLen, p1.y + uy * preLen);
 
-  if (style.decorationType === "zigzag") {
-    const steps = coils * 2;
-    for (let i = 1; i <= steps; i++) {
-      const t = i / (steps + 1);
-      const along = preLen + t * bodyLen;
-      const side = i % 2 === 1 ? amp : -amp;
-      emit(p1.x + ux * along + nx * side, p1.y + uy * along + ny * side);
-    }
-  } else {
-    // True TikZ-like helical coil (smooth trochoid loops)
+  if (style.decorationType === "helix") {
+    // Helical coil (smooth trochoid loops)
     const aspect = style.decAspect;
     const samplesPerCoil = 18;
     const totalSamples = coils * samplesPerCoil;
@@ -528,6 +521,16 @@ function buildDecoratedPath(p1: Point2D, p2: Point2D, style: ParsedStyle): strin
       const phi = t * coils * Math.PI * 2;
       const along = preLen + t * bodyLen - aspect * amp * (1 - Math.cos(phi));
       const side = amp * Math.sin(phi);
+      emit(p1.x + ux * along + nx * side, p1.y + uy * along + ny * side);
+    }
+  } else {
+    // Crisp physics-textbook zigzag spring:
+    // Half-pitch at both ends so every diagonal segment has identical slope.
+    const steps = coils * 2;
+    for (let i = 0; i < steps; i++) {
+      const t = (i + 0.5) / steps;
+      const along = preLen + t * bodyLen;
+      const side = i % 2 === 0 ? amp : -amp;
       emit(p1.x + ux * along + nx * side, p1.y + uy * along + ny * side);
     }
   }
@@ -1066,8 +1069,10 @@ export function renderTikzIntoGroup(
         pathEl.setAttribute("stroke", style.draw);
         pathEl.setAttribute("stroke-width", style.lineWidth.toFixed(2));
         if (style.dashArray) pathEl.setAttribute("stroke-dasharray", style.dashArray);
-        if (style.lineCap) pathEl.setAttribute("stroke-linecap", style.lineCap);
-        if (style.lineJoin) pathEl.setAttribute("stroke-linejoin", style.lineJoin);
+        const cap = style.lineCap ?? (style.decorate ? "round" : undefined);
+        const join = style.lineJoin ?? (style.decorate ? "round" : undefined);
+        if (cap) pathEl.setAttribute("stroke-linecap", cap);
+        if (join) pathEl.setAttribute("stroke-linejoin", join);
         if (style.arrowEnd) {
           const id = defsManager.ensureArrowMarker(style.draw);
           pathEl.setAttribute("marker-end", `url(#${id})`);
