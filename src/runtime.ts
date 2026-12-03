@@ -679,8 +679,13 @@ export class TikzJsRunner {
       }
 
       const tick = (ts: number) => {
-        if (this.destroyed || !this.container.isConnected) {
+        if (this.destroyed) {
           this.stopLoop();
+          return;
+        }
+        if (!this.container.isConnected) {
+          this.lastTs = null;
+          this.rafId = requestAnimationFrame(tick);
           return;
         }
         if (this.lastTs !== null && this.playing && !this.dragging) {
